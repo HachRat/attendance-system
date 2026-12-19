@@ -1,0 +1,315 @@
+/* =====================================================
+   Attendance system styles
+   Change the colours and sizes in the first section
+   and the whole site updates.
+   ===================================================== */
+
+
+/* ---------- 1. Colours and sizes (edit these first) ---------- */
+
+:root {
+  /* Brand colours */
+  --brand: #4f46e5;          /* buttons, links, highlights */
+  --brand-dark: #312e81;     /* header bar, tab text */
+  --brand-light: #e0e7ff;    /* page background, small chips */
+
+  /* Status colours */
+  --good: #16a34a;
+  --danger: #dc2626;
+
+  /* Text and surfaces */
+  --text: #172033;
+  --text-soft: #64748b;
+  --card-bg: #ffffff;
+  --border: #e2e8f0;
+
+  /* Shape */
+  --radius: 1rem;            /* cards */
+  --radius-small: 0.6rem;    /* buttons and inputs */
+  --page-width: 44rem;
+}
+
+
+/* ---------- 2. Page basics ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: linear-gradient(160deg, var(--brand-light), #f8fafc 45%);
+}
+
+main {
+  max-width: var(--page-width);
+  margin: auto;
+  padding: 1.25rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+a {
+  color: var(--brand);
+}
+
+
+/* ---------- 3. Header bar ---------- */
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--brand-dark);
+  color: white;
+  font-weight: 700;
+}
+
+header a {
+  color: white;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+header form {
+  margin: 0;
+}
+
+/* The small outlined "Log out" button */
+header button {
+  width: auto;
+  padding: 0.4rem 0.8rem;
+  background: transparent;
+  border: 1px solid #a5b4fc;
+  color: white;
+}
+
+
+/* ---------- 4. Cards and layout helpers ---------- */
+
+.card {
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(49, 46, 129, 0.1);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.row form {
+  margin: 0;
+}
+
+.center {
+  text-align: center;
+}
+
+.no-margin {
+  margin: 0;
+}
+
+.spaced-top {
+  margin-top: 0.6rem;
+}
+
+
+/* ---------- 5. Text styles ---------- */
+
+.muted {
+  color: var(--text-soft);
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.big-icon {
+  margin: 0;
+  font-size: 4rem;
+}
+
+.count {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+
+/* ---------- 6. Messages (green success, red error) ---------- */
+
+.msg {
+  margin-bottom: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-small);
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.msg.error {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+
+
+/* ---------- 7. Forms and buttons ---------- */
+
+input,
+select {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.8rem;
+  font-size: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-small);
+}
+
+input[type="checkbox"] {
+  width: auto;
+  margin: 0 0.7rem 0 0;
+}
+
+button {
+  width: 100%;
+  padding: 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  background: var(--brand);
+  border: 0;
+  border-radius: var(--radius-small);
+}
+
+/* Small red button used for delete actions */
+button.danger {
+  width: auto;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  background: var(--danger);
+}
+
+
+/* ---------- 8. Password box with the eye button ---------- */
+
+.pw {
+  position: relative;
+}
+
+.pw input {
+  padding-right: 3.2rem;
+}
+
+.pw .eye {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.35rem;
+  width: auto;
+  padding: 0.4rem 0.6rem;
+  font-size: 1.1rem;
+  background: transparent;
+}
+
+
+/* ---------- 9. Admin tabs and statistics ---------- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.tabs a {
+  padding: 0.5rem 1rem;
+  border-radius: 2rem;
+  background: white;
+  color: var(--brand-dark);
+  text-decoration: none;
+}
+
+.tabs a.on {
+  background: var(--brand);
+  color: white;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.stats .card {
+  margin: 0;
+  text-align: center;
+}
+
+
+/* ---------- 10. Tables, chips and expandable lists ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+td,
+th {
+  padding: 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.chip {
+  display: inline-block;
+  margin: 0.15rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 2rem;
+  background: var(--brand-light);
+  color: var(--brand-dark);
+}
+
+details {
+  margin: 0.4rem 0;
+}
+
+summary {
+  cursor: pointer;
+}
+
+progress {
+  width: 100%;
+  height: 0.7rem;
+  accent-color: var(--good);
+}
+
+
+/* ---------- 11. Pages with their own bits ---------- */
+
+/* The QR code on the lecturer's session page */
+#qr {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+/* One day inside a week on the records page */
+.day-row {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}

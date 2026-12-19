@@ -1,0 +1,24 @@
+{% extends "attendance/base.html" %}
+{% load static %}
+{% block content %}
+<div class="card center">
+  <h1>{{ session.course.code }}</h1>
+  <p class="muted">Scan with your phone camera. The code changes every {{ minutes }} minutes.</p>
+  <div id="qr" data-status-url="{% url 'session_status' session.pk %}"></div>
+  <p><span class="count" id="count">0</span> <span class="muted">of <span id="total">0</span> present</span></p>
+  <a href="{% url 'records' session.course.pk %}">End session and view records</a>
+</div>
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    <input name="admission_number" placeholder="Student without a phone: type admission number" required>
+    <button>Mark present</button>
+  </form>
+  <ul id="names"></ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="{% static 'attendance/session.js' %}"></script>
+{% endblock %}

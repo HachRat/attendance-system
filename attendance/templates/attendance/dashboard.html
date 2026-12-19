@@ -1,0 +1,17 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<h1>My courses</h1>
+{% for course, stats, slots in rows %}
+<div class="card">
+  <div class="row">
+    <div><h2 class="no-margin">{{ course.code }}</h2><span class="muted">{{ course.name }} · {{ course.students.count }} students</span></div>
+    <a href="{% url 'records' course.pk %}">View records</a>
+  </div>
+  {% for slot in slots %}<span class="chip">{{ slot.label }}</span>{% endfor %}
+  <p class="muted">{{ stats.held }} class{{ stats.held|pluralize:"es" }} so far{% if stats.total %} of {{ stats.total }} this semester{% endif %}</p>
+  <form method="post" action="{% url 'start_session' course.pk %}">{% csrf_token %}<button>Start session</button></form>
+</div>
+{% empty %}
+<div class="card">No courses have been assigned to you yet.</div>
+{% endfor %}
+{% endblock %}

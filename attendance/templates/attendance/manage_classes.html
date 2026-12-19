@@ -1,0 +1,40 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+{% include "attendance/tabs.html" %}
+<div class="card">
+  <h2>How do students get their units?</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="mode">
+    <select name="mode">
+      <option value="fixed" {% if setting.mode == 'fixed' %}selected{% endif %}>Fixed classes: a class takes set units together</option>
+      <option value="choose" {% if setting.mode == 'choose' %}selected{% endif %}>Students choose their own units</option>
+    </select>
+    <button>Save</button>
+  </form>
+  <p class="muted">Fixed: enrol students by class and they get its units automatically. Choose: each student picks units on their own page.</p>
+</div>
+<div class="card">
+  <h2>New class</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <input name="name" placeholder="Class name, e.g. Year 2 Group A" required>
+    <p class="muted">Units this class takes (hold Ctrl to pick several)</p>
+    <select name="units" multiple size="5">{% for c in courses %}<option value="{{ c.pk }}">{{ c.code }} — {{ c.name }}</option>{% endfor %}</select>
+    <button>Create class</button>
+  </form>
+</div>
+{% for group, ids, count in rows %}
+<div class="card">
+  <div class="row"><h2 class="no-margin">{{ group.name }}</h2><span class="muted">{{ count }} students</span></div>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="units"><input type="hidden" name="group" value="{{ group.pk }}">
+    <select name="units" multiple size="5">{% for c in courses %}<option value="{{ c.pk }}" {% if c.pk in ids %}selected{% endif %}>{{ c.code }} — {{ c.name }}</option>{% endfor %}</select>
+    <button>Save units</button>
+  </form>
+  <form method="post" class="spaced-top" data-confirm="Delete this class?">{% csrf_token %}
+    <input type="hidden" name="action" value="delete"><input type="hidden" name="group" value="{{ group.pk }}">
+    <button class="danger">Delete class</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+{% include "attendance/tabs.html" %}
+<div class="card">
+  <h2>Semester dates</h2>
+  {% if semester %}<p>Current: <strong>{{ semester }}</strong></p>{% else %}<p class="error">No semester yet. Class counts need one.</p>{% endif %}
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="semester">
+    <input name="name" placeholder="Name, e.g. Sept-Dec 2026" required>
+    <p class="muted">First day of lectures</p><input type="date" name="start_date" required>
+    <p class="muted">Last day of lectures</p><input type="date" name="end_date" required>
+    <button>Set as current semester</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Add one class</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="slot">
+    <select name="course" required><option value="">Course</option>{% for c in courses %}<option value="{{ c.pk }}">{{ c.code }} — {{ c.name }}</option>{% endfor %}</select>
+    <select name="weekday" required>{% for number, name in weekdays %}<option value="{{ number }}">{{ name }}</option>{% endfor %}</select>
+    <p class="muted">Starts</p><input type="time" name="start" required>
+    <p class="muted">Ends</p><input type="time" name="end" required>
+    <input name="room" placeholder="Room (optional)">
+    <button>Add to timetable</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Import a timetable from CSV</h2>
+  <p>One row per weekly class. A course with two lessons a week has two rows. Columns: <strong>course_code</strong>, <strong>weekday</strong> (Monday or Mon), <strong>start</strong> and <strong>end</strong> (like 08:00), <strong>room</strong> (optional).</p>
+  <p><a href="{% url 'timetable_template' %}">Download a template</a></p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <input type="file" name="file" accept=".csv" required>
+    <button>Import</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Weekly timetable ({{ slots|length }})</h2>
+  <table>
+    {% for slot in slots %}
+    <tr><td>{{ slot.course.code }}</td><td>{{ slot.label }}</td>
+      <td><form method="post" data-confirm="Remove this class?">{% csrf_token %}
+        <input type="hidden" name="action" value="delete_slot"><input type="hidden" name="slot" value="{{ slot.pk }}">
+        <button class="danger">Remove</button></form></td></tr>
+    {% empty %}<tr><td class="muted">No classes yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

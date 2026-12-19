@@ -1,0 +1,12 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<h1>Choose my units</h1>
+<form method="post" class="card">{% csrf_token %}
+  {% for c in courses %}
+  <p><label><input type="checkbox" name="units" value="{{ c.pk }}" {% if c.pk in mine %}checked{% endif %}>
+    <strong>{{ c.code }}</strong> {{ c.name }} <span class="muted">· {{ c.lecturer.first_name|default:c.lecturer.username }}</span></label></p>
+  {% empty %}<p class="muted">No units have been created yet.</p>{% endfor %}
+  <button>Save my units</button>
+</form>
+<a href="{% url 'home' %}">Back</a>
+{% endblock %}

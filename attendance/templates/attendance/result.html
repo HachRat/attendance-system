@@ -1,0 +1,8 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<div class="card center">
+  <p class="big-icon">{% if ok %}✅{% else %}⚠️{% endif %}</p>
+  <h1>{{ message }}</h1>
+  <a href="{% url 'home' %}">My attendance</a>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<div class="row">
+  <h1>{{ course.code }} records</h1>
+  <a href="{% url 'home' %}">← Courses</a>
+</div>
+{% if weeks %}
+<div class="card row">
+  <span class="muted">Start of a new semester?</span>
+  <form method="post" action="{% url 'delete_records' course.pk %}"
+        data-confirm="Delete ALL records for {{ course.code }}? This cannot be undone.">
+    {% csrf_token %}<input type="hidden" name="scope" value="all"><button class="danger">Delete whole semester</button>
+  </form>
+</div>
+{% endif %}
+{% for week in weeks %}
+<div class="card">
+  <div class="row">
+    <h2 class="no-margin">Week of {{ week.start|date:"j M Y" }}</h2>
+    <form method="post" action="{% url 'delete_records' course.pk %}"
+          data-confirm="Delete all records for this week?">
+      {% csrf_token %}<input type="hidden" name="scope" value="week"><input type="hidden" name="date" value="{{ week.start|date:'Y-m-d' }}">
+      <button class="danger">Delete week</button>
+    </form>
+  </div>
+  <p class="muted">{{ week.count }} check-ins</p>
+  {% for day in week.days %}
+  <div class="row day-row">
+    <strong>{{ day.date|date:"l, j M" }}</strong>
+    <form method="post" action="{% url 'delete_records' course.pk %}"
+          data-confirm="Delete this day's records?">
+      {% csrf_token %}<input type="hidden" name="scope" value="day"><input type="hidden" name="date" value="{{ day.date|date:'Y-m-d' }}">
+      <button class="danger">Delete day</button>
+    </form>
+  </div>
+  {% for s in day.sessions %}
+  <details>
+    <summary>{{ s.time|date:"H:i" }} · {{ s.names|length }} of {{ total }} present</summary>
+    <ul>{% for name in s.names %}<li>{{ name }}</li>{% empty %}<li class="muted">Nobody checked in</li>{% endfor %}</ul>
+  </details>
+  {% endfor %}
+  {% endfor %}
+</div>
+{% empty %}
+<div class="card">No sessions yet. Start one from your courses page.</div>
+{% endfor %}
+{% endblock %}

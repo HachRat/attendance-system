@@ -1,0 +1,21 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+{% include "attendance/tabs.html" %}
+<div class="card">
+  <h2>Add a course</h2>
+  <p class="error">{{ error }}</p>
+  <form method="post">{% csrf_token %}
+    <input name="code" placeholder="Course code, e.g. SD101" required>
+    <input name="name" placeholder="Course name" required>
+    <select name="lecturer" required>
+      <option value="">Choose lecturer</option>
+      {% for u in lecturers %}<option value="{{ u.pk }}">{{ u.first_name|default:u.username }}</option>{% endfor %}
+    </select>
+    <button>Add course</button>
+  </form>
+</div>
+<div class="card"><table>
+  {% for c in items %}<tr><td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.lecturer.first_name|default:c.lecturer.username }}</td></tr>
+  {% empty %}<tr><td class="muted">No courses yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

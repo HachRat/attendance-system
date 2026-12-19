@@ -1,0 +1,7 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+{% include "attendance/tabs.html" %}
+<div class="stats">
+  {% for label, value in stats %}<div class="card"><div class="count">{{ value }}</div><div class="muted">{{ label }}</div></div>{% endfor %}
+</div>
+{% endblock %}

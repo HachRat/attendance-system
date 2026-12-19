@@ -1,0 +1,15 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Welcome back</h1>
+  {% if form.errors %}<p class="error">Wrong username or password.</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input name="username" placeholder="Admission number or username" required>
+    <input name="password" type="password" placeholder="Password" required>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button>Log in</button>
+  </form>
+  <p class="muted center">New student? <a href="{% url 'register' %}">Create your account</a></p>
+</div>
+{% endblock %}

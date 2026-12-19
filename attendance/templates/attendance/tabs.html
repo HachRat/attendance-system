@@ -1,0 +1,8 @@
+<nav class="tabs">
+  <a href="{% url 'manage' %}" {% if tab == 'overview' %}class="on"{% endif %}>Overview</a>
+  <a href="{% url 'manage_lecturers' %}" {% if tab == 'lecturers' %}class="on"{% endif %}>Lecturers</a>
+  <a href="{% url 'manage_courses' %}" {% if tab == 'courses' %}class="on"{% endif %}>Courses</a>
+  <a href="{% url 'manage_students' %}" {% if tab == 'students' %}class="on"{% endif %}>Students</a>
+  <a href="{% url 'manage_timetable' %}" {% if tab == 'timetable' %}class="on"{% endif %}>Timetable</a>
+  <a href="{% url 'manage_classes' %}" {% if tab == 'classes' %}class="on"{% endif %}>Classes</a>
+</nav>

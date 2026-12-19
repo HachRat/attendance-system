@@ -1,0 +1,45 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+{% include "attendance/tabs.html" %}
+<div class="card">
+  <h2>Add one student</h2>
+  {% if courses or groups %}
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <input name="admission_number" placeholder="Admission number, e.g. SD/001/2025" required>
+    <input name="full_name" placeholder="Full name" required>
+    {% if groups %}<select name="class_group"><option value="">Class (optional)</option>{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>{% endif %}
+    <p class="muted">Extra courses (hold Ctrl to pick more than one). A class brings its own units.</p>
+    <select name="courses" multiple size="4">
+      {% for c in courses %}<option value="{{ c.pk }}">{{ c.code }} — {{ c.name }}</option>{% endfor %}
+    </select>
+    <button>Add student</button>
+  </form>
+  {% else %}<p class="error">Create a course first, under the Courses tab.</p>{% endif %}
+</div>
+<div class="card">
+  <h2>Import from a CSV file</h2>
+  <p>Each row is one student. Use <strong>class</strong> to put a student in a class (they get its units), or <strong>course_code</strong> to enrol them in one unit; a student in two units has two rows. The columns are:</p>
+  <table>
+    <tr><th>admission_number</th><td>the student's number, e.g. SD/001/2025</td></tr>
+    <tr><th>full_name</th><td>the student's name</td></tr>
+    <tr><th>class</th><td>optional: a class name, like Year 2 A. It's created if new; set its units under <a href="{% url 'manage_classes' %}">Classes</a>.</td></tr>
+    <tr><th>course_code</th><td>optional if there is a class: the code of a course you created under <a href="{% url 'manage_courses' %}">Courses</a>. Your codes:
+      {% for c in courses %}<span class="chip">{{ c.code }}</span>{% empty %}none yet{% endfor %}</td></tr>
+  </table>
+  <p class="muted">This is not the registration code. Registration codes are made automatically, once per student, and appear below after the import.</p>
+  <p><a href="{% url 'students_template' %}">Download a ready-made template</a></p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <input type="file" name="file" accept=".csv" required>
+    <button>Import</button>
+  </form>
+</div>
+<div class="card">
+  <div class="row"><span>{{ total }} students · {{ waiting|length }} still need to register</span>
+    <a href="{% url 'codes_csv' %}">Download codes</a></div>
+  <details>
+    <summary>Show registration codes</summary>
+    <table>{% for s in waiting %}<tr><td>{{ s.admission_number }}</td><td>{{ s.full_name }}</td><td><strong>{{ s.join_code }}</strong></td></tr>{% endfor %}</table>
+  </details>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<h1>Hello, {{ student.full_name }}</h1>
+{% if student.class_group %}<p class="muted">Class: {{ student.class_group.name }}</p>{% endif %}
+{% if choose %}<p><a href="{% url 'my_units' %}">Choose my units</a></p>{% endif %}
+<p class="muted">To sign in to class, scan the code on the lecturer's screen with your phone camera.</p>
+{% for course, stats, slots in rows %}
+<div class="card">
+  <strong>{{ course.code }}</strong> <span class="muted">{{ course.name }}</span>
+  <div>{% for slot in slots %}<span class="chip">{{ slot.label }}</span>{% endfor %}</div>
+  <p>{{ stats.attended|length }} of {{ stats.held }} classes attended{% if stats.total %} <span class="muted">({{ stats.total }} this semester)</span>{% endif %}</p>
+  <progress value="{{ stats.attended|length }}" max="{{ stats.held|default:1 }}"></progress>
+  <details>
+    <summary>Classes attended</summary>
+    <ul>{% for when in stats.attended %}<li>{{ when|date:"D j M Y, H:i" }}</li>{% empty %}<li class="muted">None yet</li>{% endfor %}</ul>
+  </details>
+</div>
+{% empty %}
+<div class="card">You are not enrolled in any course yet.</div>
+{% endfor %}
+{% endblock %}

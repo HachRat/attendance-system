@@ -1,0 +1,16 @@
+{% extends "attendance/base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Create your account</h1>
+  <p class="muted">You need your admission number and the registration code your administrator gave you.</p>
+  <p class="error">{{ error }}</p>
+  <form method="post">
+    {% csrf_token %}
+    <input name="admission_number" placeholder="Admission number" required>
+    <input name="code" placeholder="Registration code" required>
+    <input name="password" type="password" placeholder="Choose a password" required>
+    <button>Register</button>
+  </form>
+  <p class="muted center"><a href="{% url 'login' %}">Back to log in</a></p>
+</div>
+{% endblock %}

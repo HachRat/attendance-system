@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance</title>
+<link rel="stylesheet" href="{% static 'attendance/style.css' %}">
+
+<header>
+  <span>✓ Attendance</span>
+  {% if user.is_authenticated %}
+  <span class="header-actions">
+    {% if user.is_superuser %}<a href="{% url 'manage' %}">Manage</a>{% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+  </span>
+  {% endif %}
+</header>
+
+<main>
+  {% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{% static 'attendance/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</html>

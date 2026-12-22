@@ -4,6 +4,7 @@ from django.urls import path
 
 from attendance import views, views_manage as manage
 
+
 urlpatterns = [
     path("manage/", manage.overview, name="manage"),
     path("manage/lecturers/", manage.lecturers, name="manage_lecturers"),

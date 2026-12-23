@@ -1,24 +1,35 @@
 {% extends "attendance/base.html" %}
-{% load static %}
 {% block content %}
 <div class="card center">
   <h1>{{ session.course.code }}</h1>
-  <p class="muted">Scan with your phone camera. The code changes every {{ minutes }} minutes.</p>
-  <div id="qr" data-status-url="{% url 'session_status' session.pk %}"></div>
+  <p class="muted">Scan with your phone camera</p>
+  <div id="qr"></div>
   <p><span class="count" id="count">0</span> <span class="muted">of <span id="total">0</span> present</span></p>
-  <a href="{% url 'records' session.course.pk %}">End session and view records</a>
+  <a href="{% url 'home' %}">End session</a>
 </div>
 <div class="card">
   <form method="post">
     {% csrf_token %}
-    <input name="admission_number" placeholder="Student without a phone: type admission number" required>
+    <input name="admission_number" placeholder="No phone? Type admission number" required>
     <button>Mark present</button>
   </form>
   <ul id="names"></ul>
 </div>
-{% endblock %}
-
-{% block scripts %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="{% static 'attendance/session.js' %}"></script>
+<script>
+  const qr = new QRCode("qr", { width: 320, height: 320 });
+  async function refresh() {
+    const data = await (await fetch("{% url 'session_status' session.pk %}")).json();
+    qr.makeCode(data.url);
+    document.getElementById("count").textContent = data.names.length;
+    document.getElementById("total").textContent = data.total;
+    document.getElementById("names").replaceChildren(...data.names.map(name => {
+      const item = document.createElement("li");
+      item.textContent = name;
+      return item;
+    }));
+  }
+  refresh();
+  setInterval(refresh, 10000);
+</script>
 {% endblock %}

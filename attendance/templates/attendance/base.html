@@ -2,24 +2,39 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Attendance</title>
+<title>{% block title %}Attendance{% endblock %}</title>
 <link rel="stylesheet" href="{% static 'attendance/style.css' %}">
+<link rel="stylesheet" href="{% static 'attendance/layout.css' %}">
 
+{% if user.is_authenticated %}
+<div class="shell">
+  {% include "attendance/sidebar.html" %}
+  <div class="content">
+    <div class="topbar">
+      <button type="button" id="menu-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>✓ Attendance</span>
+    </div>
+{% else %}
 <header>
   <span>✓ Attendance</span>
-  {% if user.is_authenticated %}
-  <span class="header-actions">
-    {% if user.is_superuser %}<a href="{% url 'manage' %}">Manage</a>{% endif %}
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
-  </span>
-  {% endif %}
 </header>
+{% endif %}
 
+{% if user.is_authenticated %}<div class="workspace">{% endif %}
 <main>
   {% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
+{% block aside %}{% endblock %}
+{% if user.is_authenticated %}</div>{% endif %}
+
+{% if user.is_authenticated %}
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+{% endif %}
 
 <script src="{% static 'attendance/app.js' %}"></script>
+<script src="{% static 'attendance/nav.js' %}"></script>
 {% block scripts %}{% endblock %}
 </html>

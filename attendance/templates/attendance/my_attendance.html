@@ -8,7 +8,7 @@
 <div class="card">
   <strong>{{ course.code }}</strong> <span class="muted">{{ course.name }}</span>
   <div>{% for slot in slots %}<span class="chip">{{ slot.label }}</span>{% endfor %}</div>
-  <p>{{ stats.attended|length }} of {{ stats.held }} classes attended{% if stats.total %} <span class="muted">({{ stats.total }} this semester)</span>{% endif %}</p>
+  <p>{{ stats.attended|length }} of {{ stats.held }} classes attended{% if stats.held %} <strong>({% widthratio stats.attended|length stats.held 100 %}%)</strong>{% endif %}{% if stats.total %} <span class="muted">({{ stats.total }} this semester)</span>{% endif %}</p>
   <progress value="{{ stats.attended|length }}" max="{{ stats.held|default:1 }}"></progress>
   <details>
     <summary>Classes attended</summary>

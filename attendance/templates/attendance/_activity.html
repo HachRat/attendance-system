@@ -1,0 +1,14 @@
+<h3>Recent classes</h3>
+<ul class="feed">
+  {% for s in activity.sessions %}
+  <li><span class="ico ok"></span><div><strong>{{ s.course.code }}: {{ s.n }} present</strong>
+    <small>{{ s.course.lecturer.get_full_name|default:s.course.lecturer.username }}, {{ s.starts_at|timesince }} ago</small></div></li>
+  {% empty %}<li class="muted">No classes held yet.</li>{% endfor %}
+</ul>
+<h3>Absence reasons</h3>
+<ul class="feed">
+  {% for e in activity.excuses %}
+  <li><span class="ico warn"></span><div><strong>{{ e.student.full_name }}</strong>
+    <small>{{ e.reason|truncatechars:48 }}, {{ e.session.course.code }}, {{ e.recorded_at|timesince }} ago</small></div></li>
+  {% empty %}<li class="muted">No reasons recorded yet.</li>{% endfor %}
+</ul>

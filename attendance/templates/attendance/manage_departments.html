@@ -1,0 +1,36 @@
+{% extends "attendance/base.html" %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<h1>Departments</h1>
+<div class="card">
+  <h2>Add a department</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="add">
+    <input name="name" placeholder="Department name, e.g. Computer Science" required>
+    <button>Add department</button>
+  </form>
+</div>
+{% for d in items %}
+<div class="card">
+  <div class="row">
+    <div><h2 class="no-margin">{{ d.name }}</h2>
+      <span class="muted">{{ d.courses.count }} course{{ d.courses.count|pluralize }}, {{ d.students.count }} student{{ d.students.count|pluralize }}</span></div>
+    <a href="{% url 'department' d.pk %}">View attendance</a>
+  </div>
+  <form method="post" class="spaced-top">{% csrf_token %}
+    <input type="hidden" name="action" value="head"><input type="hidden" name="department" value="{{ d.pk }}">
+    <select name="head">
+      <option value="">No head of department</option>
+      {% for u in lecturers %}<option value="{{ u.pk }}" {% if d.head_id == u.pk %}selected{% endif %}>{{ u.first_name|default:u.username }}</option>{% endfor %}
+    </select>
+    <button>Save head of department</button>
+  </form>
+  <form method="post" class="spaced-top" data-confirm="Delete {{ d.name }}? Its courses and students are kept.">{% csrf_token %}
+    <input type="hidden" name="action" value="delete"><input type="hidden" name="department" value="{{ d.pk }}">
+    <button class="danger">Delete department</button>
+  </form>
+</div>
+{% empty %}
+<div class="card">No departments yet. Add the first one above, then set each course's department under Courses.</div>
+{% endfor %}
+{% endblock %}

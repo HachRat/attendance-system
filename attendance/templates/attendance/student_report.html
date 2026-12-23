@@ -1,0 +1,41 @@
+{% extends "attendance/base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="row">
+  <div>
+    <h1>{{ student.full_name }}</h1>
+    <p class="muted">{{ student.admission_number }}, {{ course.code }} {{ course.name }}</p>
+  </div>
+  <a href="{% url 'course_report' course.pk %}">All students in {{ course.code }}</a>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="kpi-num pct {{ level }}">{% include "attendance/_pct.html" with value=percent %}</span><span class="muted">Attendance</span></div>
+  <div class="kpi"><span class="kpi-num">{{ attended }} of {{ held }}</span><span class="muted">Classes attended</span></div>
+  <div class="kpi"><span class="kpi-num">{{ excused }}</span><span class="muted">Excused absences</span></div>
+  <div class="kpi"><span class="kpi-num">{{ absent }}</span><span class="muted">Absent, no reason</span></div>
+</div>
+
+<div class="card">
+  <h2>Class by class</h2>
+  <p class="muted">When a student was away, either the lecturer or the head of department can record why. Both see it.</p>
+  {% for row in rows %}
+  <div class="session-row {{ row.status }}">
+    <div class="session-when">
+      <strong>{{ row.session.starts_at|date:"D j M Y, H:i" }}</strong>
+      <span class="pill {{ row.status }}">{{ row.status|capfirst }}</span>
+    </div>
+    {% if row.status != "present" %}
+    <form method="post" action="{% url 'save_excuse' row.session.pk student.pk %}" class="reason-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input name="reason" maxlength="300" placeholder="Reason, e.g. sick, family emergency" value="{{ row.excuse.reason }}">
+      <button>Save reason</button>
+      {% if row.excuse %}<button name="remove" value="1" class="danger">Remove</button>{% endif %}
+    </form>
+    {% if row.excuse %}<small class="muted">Recorded by {% if row.excuse.recorded_by %}{{ row.excuse.recorded_by.get_full_name|default:row.excuse.recorded_by.username }}{% else %}someone{% endif %} on {{ row.excuse.recorded_at|date:"j M Y" }}</small>{% endif %}
+    {% endif %}
+  </div>
+  {% empty %}<p class="muted">No classes have been held yet.</p>{% endfor %}
+</div>
+{% endblock %}

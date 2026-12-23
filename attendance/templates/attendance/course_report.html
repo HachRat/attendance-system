@@ -1,0 +1,53 @@
+{% extends "attendance/base.html" %}
+{% block title %}{{ course.code }} report{% endblock %}
+{% block content %}
+<div class="row page-title">
+  <div>
+    <h1>{{ course.code }} {{ course.name }}</h1>
+    <p class="muted">{{ course.lecturer.get_full_name|default:course.lecturer.username }}{% if course.department %}, {{ course.department.name }}{% endif %}</p>
+  </div>
+  <a href="{% url 'records' course.pk %}">Class records</a>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="muted">Attendance overall</span><span class="kpi-num pct {{ summary.level }}">{% include "attendance/_pct.html" with value=summary.percent %}</span></div>
+  <div class="kpi"><span class="muted">Classes held</span><span class="kpi-num">{{ summary.held }}</span></div>
+  <div class="kpi"><span class="muted">Students enrolled</span><span class="kpi-num">{{ summary.enrolled }}</span></div>
+  <div class="kpi"><span class="muted">Excused absences</span><span class="kpi-num">{{ summary.excused }}</span></div>
+</div>
+
+<div class="cols">
+  <div class="card"><h2>Attendance overview</h2>{% include "attendance/_donut.html" with split=split %}</div>
+  <div class="card"><h2>Attendance by week</h2>{% include "attendance/_trend.html" with chart=chart %}</div>
+</div>
+
+{% if recent %}
+<div class="card">
+  <h2>Recent classes compared</h2>
+  {% for r in recent %}
+  <div class="compare compare-plain">
+    <span class="compare-label">{{ r.session.starts_at|date:"D j M, H:i" }}</span>
+    {% include "attendance/_meter.html" with value=r.percent level=r.level %}
+    <span class="pct {{ r.level }}">{{ r.present }} of {{ r.enrolled }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Each student</h2>
+  <div class="table-wrap"><table class="report-table">
+    <tr><th>Student</th><th>Attended</th><th>Excused</th><th>Absent</th><th class="grow">Attendance</th></tr>
+    {% for row in summary.rows %}
+    <tr>
+      <td><a href="{% url 'student_report' course.pk row.student.pk %}">{{ row.student.full_name }}</a><br><small class="muted">{{ row.student.admission_number }}</small></td>
+      <td>{{ row.attended }}</td><td>{{ row.excused }}</td><td>{{ row.absent }}</td>
+      <td class="grow"><div class="compare compare-plain">
+        {% include "attendance/_meter.html" with value=row.percent level=row.level %}
+        <span class="pct {{ row.level }}">{% include "attendance/_pct.html" with value=row.percent %}</span>
+      </div></td>
+    </tr>
+    {% empty %}<tr><td class="muted">No students are enrolled in this course yet.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

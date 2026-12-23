@@ -1,0 +1,47 @@
+{% with here=request.resolver_match.url_name %}
+<aside class="sidebar" id="sidebar">
+  <div class="brand">✓ Attendance</div>
+  <nav>
+    {% if role == "student" %}
+      <a href="{% url 'home' %}" {% if here == 'home' %}class="on"{% endif %}>My attendance</a>
+      {% if choose_units %}<a href="{% url 'my_units' %}" {% if here == 'my_units' %}class="on"{% endif %}>My units</a>{% endif %}
+
+    {% elif role == "admin" %}
+      <a href="{% url 'manage' %}" {% if here == 'manage' %}class="on"{% endif %}>Overview</a>
+      <a href="{% url 'manage_departments' %}" {% if here == 'manage_departments' %}class="on"{% endif %}>Departments</a>
+      <a href="{% url 'manage_lecturers' %}" {% if here == 'manage_lecturers' %}class="on"{% endif %}>Lecturers</a>
+      <a href="{% url 'manage_passwords' %}" {% if here == 'manage_passwords' %}class="on"{% endif %}>Passwords{% if pending_resets %}<span class="badge">{{ pending_resets }}</span>{% endif %}</a>
+      <a href="{% url 'manage_courses' %}" {% if here == 'manage_courses' %}class="on"{% endif %}>Courses</a>
+      <a href="{% url 'manage_students' %}" {% if here == 'manage_students' %}class="on"{% endif %}>Students</a>
+      <a href="{% url 'manage_timetable' %}" {% if here == 'manage_timetable' %}class="on"{% endif %}>Timetable</a>
+      <a href="{% url 'manage_classes' %}" {% if here == 'manage_classes' %}class="on"{% endif %}>Classes</a>
+      {% if all_departments %}
+        <span class="nav-group">Attendance by department</span>
+        {% for d in all_departments %}
+          <a href="{% url 'department' d.pk %}" {% if here == 'department' and request.resolver_match.kwargs.dept_id == d.pk %}class="on"{% endif %}>{{ d.name }}</a>
+        {% endfor %}
+      {% endif %}
+
+    {% elif role == "hod" %}
+      {% for d in my_departments %}
+        <a href="{% url 'department' d.pk %}" {% if here == 'department' and request.resolver_match.kwargs.dept_id == d.pk %}class="on"{% endif %}>{{ d.name }}</a>
+      {% endfor %}
+      {% if teaches %}
+        <span class="nav-group">Teaching</span>
+        <a href="{% url 'teaching' %}" {% if here == 'teaching' %}class="on"{% endif %}>My courses</a>
+      {% endif %}
+
+    {% else %}
+      <a href="{% url 'teaching' %}" {% if here == 'teaching' or here == 'course_report' or here == 'student_report' or here == 'records' or here == 'session' %}class="on"{% endif %}>My courses</a>
+    {% endif %}
+
+    <span class="nav-group">Account</span>
+    <a href="{% url 'change_password' %}" {% if here == 'change_password' %}class="on"{% endif %}>Change password</a>
+  </nav>
+  <div class="who">
+    <strong>{{ user.get_full_name|default:user.username }}</strong>
+    <span>{{ role_label }}</span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+  </div>
+</aside>
+{% endwith %}

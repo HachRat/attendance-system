@@ -10,6 +10,18 @@ def new_secret():  # keep: your first migration refers to this
     return base64.b32encode(secrets.token_bytes(20)).decode()
 
 
+class Department(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    head = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="headed_departments")
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Student(models.Model):
     admission_number = models.CharField(max_length=30, unique=True)
     full_name = models.CharField(max_length=100)
@@ -17,6 +29,9 @@ class Student(models.Model):
     join_code = models.CharField(max_length=8, blank=True)
     class_group = models.ForeignKey("ClassGroup", null=True, blank=True, on_delete=models.SET_NULL,
                                     related_name="students")
+    department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="students")
+    must_change_password = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.admission_number} - {self.full_name}"
@@ -26,6 +41,8 @@ class Course(models.Model):
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=100)
     lecturer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    department = models.ForeignKey(Department, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="courses")
     students = models.ManyToManyField(Student, blank=True, related_name="courses")
 
     def __str__(self):
@@ -55,6 +72,36 @@ class Attendance(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.session}"
+
+
+class Excuse(models.Model):
+    """The reason a student was away from one class. Seen by the lecturer and the head of department."""
+    session = models.ForeignKey(ClassSession, on_delete=models.CASCADE, related_name="excuses")
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="excuses")
+    reason = models.CharField(max_length=300)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="+")
+    recorded_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["session", "student"], name="one_excuse_per_session")]
+
+    def __str__(self):
+        return f"{self.student} - {self.session}: {self.reason}"
+
+
+class PasswordRequest(models.Model):
+    """Someone who forgot their password asked the administrator to reset it."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reset_requests")
+    created_at = models.DateTimeField(auto_now_add=True)
+    done = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user"], condition=models.Q(done=False),
+                                               name="one_open_request_per_user")]
+
+    def __str__(self):
+        return f"{self.user} asked for a reset"
 
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]

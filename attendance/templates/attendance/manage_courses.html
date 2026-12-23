@@ -1,9 +1,10 @@
 {% extends "attendance/base.html" %}
 {% block content %}
 {% include "attendance/tabs.html" %}
+<h1>Courses</h1>
 <div class="card">
   <h2>Add a course</h2>
-  <p class="error">{{ error }}</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
   <form method="post">{% csrf_token %}
     <input name="code" placeholder="Course code, e.g. SD101" required>
     <input name="name" placeholder="Course name" required>
@@ -11,11 +12,28 @@
       <option value="">Choose lecturer</option>
       {% for u in lecturers %}<option value="{{ u.pk }}">{{ u.first_name|default:u.username }}</option>{% endfor %}
     </select>
+    <select name="department">
+      <option value="">Department (optional)</option>
+      {% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}
+    </select>
     <button>Add course</button>
   </form>
 </div>
-<div class="card"><table>
-  {% for c in items %}<tr><td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.lecturer.first_name|default:c.lecturer.username }}</td></tr>
+<div class="card"><div class="table-wrap"><table class="report-table">
+  {% for c in items %}
+  <tr>
+    <td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.lecturer.first_name|default:c.lecturer.username }}</td>
+    <td>
+      <form method="post" class="inline-form">{% csrf_token %}
+        <input type="hidden" name="action" value="department"><input type="hidden" name="course" value="{{ c.pk }}">
+        <select name="department">
+          <option value="">No department</option>
+          {% for d in departments %}<option value="{{ d.pk }}" {% if c.department_id == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select>
+        <button>Save</button>
+      </form>
+    </td>
+  </tr>
   {% empty %}<tr><td class="muted">No courses yet.</td></tr>{% endfor %}
-</table></div>
+</table></div></div>
 {% endblock %}

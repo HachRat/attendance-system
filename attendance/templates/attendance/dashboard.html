@@ -1,17 +1,63 @@
 {% extends "attendance/base.html" %}
+{% block title %}My courses{% endblock %}
 {% block content %}
-<h1>My courses</h1>
-{% for course, stats, slots in rows %}
+<div class="page-title"><h1>My courses</h1></div>
+{% if rows %}
+<div class="kpis">
+  <div class="kpi"><span class="muted">Attendance overall</span><span class="kpi-num pct {{ report.level }}">{% include "attendance/_pct.html" with value=report.percent %}</span><span class="muted">{{ report.held }} class{{ report.held|pluralize:"es" }} held</span></div>
+  <div class="kpi"><span class="muted">Courses</span><span class="kpi-num">{{ rows|length }}</span><span class="muted">you teach</span></div>
+  <div class="kpi"><span class="muted">Students</span><span class="kpi-num">{{ report.student_count }}</span><span class="muted">across your courses</span></div>
+  <div class="kpi"><span class="muted">Classes this week</span><span class="kpi-num">{{ report.sessions_week }}</span><span class="muted">{{ report.below_count }} student{{ report.below_count|pluralize }} below 75%</span></div>
+</div>
+<div class="cols">
+  <div class="card"><h2>Attendance overview</h2>{% include "attendance/_donut.html" with split=report.split %}</div>
+  <div class="card"><h2>Attendance by week</h2>{% include "attendance/_trend.html" with chart=report.chart %}</div>
+</div>
+{% if rows|length > 1 %}
+<div class="card">
+  <h2>My courses compared</h2>
+  {% for course, stats, slots, summary in rows %}
+  <a class="compare" href="{% url 'course_report' course.pk %}">
+    <span class="compare-label"><strong>{{ course.code }}</strong> {{ course.name }}</span>
+    {% include "attendance/_meter.html" with value=summary.percent level=summary.level %}
+    <span class="pct {{ summary.level }}">{% include "attendance/_pct.html" with value=summary.percent %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+{% for course, stats, slots, summary in rows %}
 <div class="card">
   <div class="row">
-    <div><h2 class="no-margin">{{ course.code }}</h2><span class="muted">{{ course.name }} · {{ course.students.count }} students</span></div>
-    <a href="{% url 'records' course.pk %}">View records</a>
+    <div><h2 class="no-margin">{{ course.code }}</h2><span class="muted">{{ course.name }}, {{ course.students.count }} students</span></div>
+    <span>
+      <a href="{% url 'course_report' course.pk %}">Student report</a> &nbsp;
+      <a href="{% url 'records' course.pk %}">Class records</a>
+    </span>
   </div>
   {% for slot in slots %}<span class="chip">{{ slot.label }}</span>{% endfor %}
   <p class="muted">{{ stats.held }} class{{ stats.held|pluralize:"es" }} so far{% if stats.total %} of {{ stats.total }} this semester{% endif %}</p>
+  <div class="compare compare-plain">
+    <span class="compare-label muted">Attendance</span>
+    {% include "attendance/_meter.html" with value=summary.percent level=summary.level %}
+    <span class="pct {{ summary.level }}">{% include "attendance/_pct.html" with value=summary.percent %}</span>
+  </div>
   <form method="post" action="{% url 'start_session' course.pk %}">{% csrf_token %}<button>Start session</button></form>
 </div>
 {% empty %}
 <div class="card">No courses have been assigned to you yet.</div>
 {% endfor %}
+{% endblock %}
+
+{% block aside %}
+{% if rows %}
+<aside class="side-panel">
+  <h3>Notifications</h3>
+  <ul class="feed">
+    <li><span class="ico {% if report.below_count %}bad{% else %}ok{% endif %}"></span><div><strong>{{ report.below_count }} student{{ report.below_count|pluralize }} below 75%</strong><small>across your courses</small></div></li>
+    <li><span class="ico ok"></span><div><strong>{{ report.sessions_week }} class{{ report.sessions_week|pluralize:"es" }} this week</strong><small>since Monday</small></div></li>
+  </ul>
+  {% include "attendance/_activity.html" %}
+</aside>
+{% endif %}
 {% endblock %}

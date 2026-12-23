@@ -6,15 +6,18 @@ from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_POST
 
-from .models import Attendance, ClassSession, Course, Setting, Student
+from .models import Attendance, ClassSession, Course, Department, Excuse, PasswordRequest, Setting, Student
+from .roles import can_view_course, role_of
 from .timetable import course_stats
 
 QR_MINUTES = 2
@@ -41,38 +44,72 @@ def read_token(token):
 
 
 def register(request):
+    """First time: admission number + department are checked against the imported student list.
+    The admission number is the first password, and the student must change it straight away."""
     error = ""
+    departments = Department.objects.all()
     if request.method == "POST":
         number = request.POST.get("admission_number", "").strip().upper()
-        password = request.POST.get("password", "")
-        student = Student.objects.filter(
-            admission_number=number, user=None,
-            join_code=request.POST.get("code", "").strip().lower()).exclude(join_code="").first()
+        student = Student.objects.filter(admission_number=number, user=None).first()
+        chosen = request.POST.get("department", "")
+        matches = True
+        if departments.exists():
+            dept = departments.filter(pk=chosen).first() if chosen.isdecimal() else None
+            matches = bool(student and dept and student.department_id == dept.pk)
         User = get_user_model()
-        if not student or User.objects.filter(username=number).exists():
-            error = "Those details don't match, or you already have an account."
+        if student and departments.exists() and student.department_id is None:
+            error = "Your department is not on the student list yet. Ask your administrator."
+        elif not student or not matches or User.objects.filter(username=number).exists():
+            error = "Those details don't match the student list, or you already have an account."
         else:
-            try:
-                validate_password(password)
-            except ValidationError as problem:
-                error = " ".join(problem.messages)
-            else:
-                student.user = User.objects.create_user(username=number, password=password)
-                student.save()
-                login(request, student.user)
-                return redirect("home")
-    return render(request, "attendance/register.html", {"error": error})
+            student.user = User.objects.create_user(username=number, password=number)
+            student.must_change_password = True
+            student.save()
+            login(request, student.user)
+            return redirect("change_password")
+    return render(request, "attendance/register.html", {"error": error, "departments": departments})
+
+
+def forgot_password(request):
+    """No email here, so the person asks the administrator, who resets it from the Passwords page.
+    The answer is the same whether or not the account exists."""
+    if request.method == "POST":
+        who = request.POST.get("identifier", "").strip()
+        user = get_user_model().objects.filter(username__iexact=who, is_superuser=False).first() if who else None
+        if user:
+            PasswordRequest.objects.get_or_create(user=user, done=False)
+        messages.success(request, "Request sent. The administrator will reset your password; "
+                                  "once they have, log in with what they give you.")
+        return redirect("login")
+    return render(request, "attendance/forgot_password.html")
+
+
+@login_required
+def change_password(request):
+    first_time = Student.objects.filter(user=request.user, must_change_password=True).exists()
+    form = (SetPasswordForm if first_time else PasswordChangeForm)(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        update_session_auth_hash(request, request.user)
+        Student.objects.filter(user=request.user).update(must_change_password=False)
+        messages.success(request, "Your password has been changed.")
+        return redirect("home")
+    return render(request, "attendance/change_password.html", {"form": form, "first_time": first_time})
 
 
 @login_required
 def home(request):
     student = Student.objects.filter(user=request.user).first()
-    courses = student.courses.all() if student else Course.objects.filter(lecturer=request.user)
-    rows = [(c, course_stats(c, student), list(c.slots.all())) for c in courses]
     if student:
+        rows = [(c, course_stats(c, student), list(c.slots.all())) for c in student.courses.all()]
         return render(request, "attendance/my_attendance.html", {"student": student, "rows": rows,
                                                            "choose": Setting.get().mode == Setting.CHOOSE})
-    return render(request, "attendance/dashboard.html", {"rows": rows})
+    role = role_of(request.user)
+    if role == "admin":
+        return redirect("manage")
+    if role == "hod":
+        return redirect("department", dept_id=request.user.headed_departments.first().pk)
+    return redirect("teaching")
 
 
 @require_POST
@@ -143,7 +180,12 @@ def checkin(request, token):
 
 @login_required
 def records(request, course_id):
-    course = get_object_or_404(Course, pk=course_id, lecturer=request.user)
+    course = get_object_or_404(Course.objects.select_related("department"), pk=course_id)
+    if not can_view_course(request.user, course):
+        raise Http404
+    students = list(course.students.order_by("full_name"))
+    excuses = {(e.session_id, e.student_id): e for e in
+               Excuse.objects.filter(session__course=course).select_related("recorded_by")}
     weeks = {}
     for s in course.sessions.prefetch_related("records__student").order_by("-starts_at"):
         when = timezone.localtime(s.starts_at)
@@ -151,12 +193,15 @@ def records(request, course_id):
         week = weeks.setdefault(start, {"start": start, "end": start + timedelta(days=6), "days": {}, "count": 0})
         day = week["days"].setdefault(when.date(), {"date": when.date(), "sessions": []})
         names = sorted(r.student.full_name for r in s.records.all())
-        day["sessions"].append({"time": when, "names": names})
+        here = {r.student_id for r in s.records.all()}
+        absent = [{"student": st, "excuse": excuses.get((s.pk, st.pk))} for st in students if st.pk not in here]
+        day["sessions"].append({"id": s.pk, "time": when, "names": names, "absent": absent})
         week["count"] += len(names)
     for week in weeks.values():
         week["days"] = list(week["days"].values())
     return render(request, "attendance/records.html",
-                  {"course": course, "weeks": list(weeks.values()), "total": course.students.count()})
+                  {"course": course, "weeks": list(weeks.values()), "total": len(students),
+                   "can_delete": course.lecturer_id == request.user.id})
 
 
 @require_POST

@@ -1,0 +1,91 @@
+{% extends "attendance/base.html" %}
+{% block title %}{{ dept.name }}{% endblock %}
+{% block content %}
+<div class="page-title">
+  <h1>{{ dept.name }}</h1>
+  <p class="muted">Head of department: {% if dept.head %}{{ dept.head.get_full_name|default:dept.head.username }}{% else %}not assigned yet{% endif %}</p>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="muted">Attendance overall</span><span class="kpi-num pct {{ report.level }}">{% include "attendance/_pct.html" with value=report.percent %}</span><span class="muted">{{ report.held }} class{{ report.held|pluralize:"es" }} held</span></div>
+  <div class="kpi"><span class="muted">Students</span><span class="kpi-num">{{ report.student_count }}</span><span class="muted">in this department</span></div>
+  <div class="kpi"><span class="muted">Lecturers</span><span class="kpi-num">{{ report.lecturers|length }}</span><span class="muted">{{ report.courses|length }} course{{ report.courses|length|pluralize }}</span></div>
+  <div class="kpi"><span class="muted">Classes this week</span><span class="kpi-num">{{ report.sessions_week }}</span><span class="muted">{{ report.below_count }} student{{ report.below_count|pluralize }} below 75%</span></div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>Attendance overview</h2>
+    {% include "attendance/_donut.html" with split=report.split %}
+  </div>
+  <div class="card">
+    <h2>Attendance by week</h2>
+    {% include "attendance/_trend.html" with chart=report.chart %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Courses compared</h2>
+  {% for s in report.courses %}
+  <a class="compare" href="{% url 'course_report' s.course.pk %}">
+    <span class="compare-label"><strong>{{ s.course.code }}</strong> {{ s.course.name }}
+      <small class="muted">{{ s.course.lecturer.get_full_name|default:s.course.lecturer.username }}, {{ s.held }} class{{ s.held|pluralize:"es" }}, {{ s.enrolled }} students</small></span>
+    {% include "attendance/_meter.html" with value=s.percent level=s.level %}
+    <span class="pct {{ s.level }}">{% include "attendance/_pct.html" with value=s.percent %}</span>
+  </a>
+  {% empty %}
+  <p class="muted">No courses belong to this department yet. The administrator sets a course's department under Courses.</p>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>Lecturers</h2>
+  {% for g in report.lecturers %}
+  <details class="lecturer">
+    <summary class="compare">
+      <span class="compare-label"><strong>{{ g.name }}</strong>
+        <small class="muted">{{ g.courses|length }} course{{ g.courses|length|pluralize }}, {{ g.held }} class{{ g.held|pluralize:"es" }} held</small></span>
+      {% include "attendance/_meter.html" with value=g.percent level=g.level %}
+      <span class="pct {{ g.level }}">{% include "attendance/_pct.html" with value=g.percent %}</span>
+    </summary>
+    <div class="indent">
+      {% for s in g.courses %}
+      <a class="compare" href="{% url 'course_report' s.course.pk %}">
+        <span class="compare-label">{{ s.course.code }} <span class="muted">{{ s.course.name }}</span></span>
+        {% include "attendance/_meter.html" with value=s.percent level=s.level %}
+        <span class="pct {{ s.level }}">{% include "attendance/_pct.html" with value=s.percent %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+  {% empty %}<p class="muted">No lecturers teach a course in this department yet.</p>{% endfor %}
+</div>
+
+<div class="card">
+  <h2>Students to follow up</h2>
+  <p class="muted">The ten lowest attendance figures below 75%.</p>
+  <div class="table-wrap"><table class="report-table">
+    <tr><th>Student</th><th>Course</th><th>Attendance</th><th>Classes</th></tr>
+    {% for row, course in report.attention %}
+    <tr>
+      <td><a href="{% url 'student_report' course.pk row.student.pk %}">{{ row.student.full_name }}</a><br><small class="muted">{{ row.student.admission_number }}</small></td>
+      <td>{{ course.code }}</td>
+      <td class="pct {{ row.level }}">{{ row.percent }}%</td>
+      <td>{{ row.attended }} of {{ row.attended|add:row.excused|add:row.absent }}</td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="muted">Nobody is below 75% right now.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}
+
+{% block aside %}
+<aside class="side-panel">
+  <h3>Notifications</h3>
+  <ul class="feed">
+    <li><span class="ico {% if report.below_count %}bad{% else %}ok{% endif %}"></span><div><strong>{{ report.below_count }} student{{ report.below_count|pluralize }} below 75%</strong><small>across {{ report.courses|length }} course{{ report.courses|length|pluralize }}</small></div></li>
+    <li><span class="ico {% if report.courses_below %}warn{% else %}ok{% endif %}"></span><div><strong>{{ report.courses_below }} course{{ report.courses_below|pluralize }} below 75%</strong><small>overall course attendance</small></div></li>
+    <li><span class="ico ok"></span><div><strong>{{ report.sessions_week }} class{{ report.sessions_week|pluralize:"es" }} this week</strong><small>since Monday</small></div></li>
+  </ul>
+  {% include "attendance/_activity.html" %}
+</aside>
+{% endblock %}

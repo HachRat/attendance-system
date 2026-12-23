@@ -1,0 +1,22 @@
+{% if chart %}
+<svg class="trend" viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-label="Attendance by week">
+  <defs>
+    <linearGradient id="trendfill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8f34a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#b8f34a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  {% for g in chart.guides %}
+  <line x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ g.y }}" y2="{{ g.y }}" class="guide"/>
+  <text x="2" y="{{ g.y }}" class="axis" dy="3">{{ g.label }}</text>
+  {% endfor %}
+  <path d="{{ chart.area }}" fill="url(#trendfill)"/>
+  <path d="{{ chart.line }}" class="trend-line"/>
+  {% for p in chart.points %}
+  <circle cx="{{ p.x }}" cy="{{ p.y }}" r="3.5" class="trend-dot"><title>Week of {{ p.label }}: {{ p.percent }}%</title></circle>
+  <text x="{{ p.x }}" y="{{ chart.height|add:'-8' }}" class="axis" text-anchor="middle">{{ p.label }}</text>
+  {% endfor %}
+</svg>
+{% else %}
+<p class="muted empty-note">The weekly chart appears after classes have been held in two different weeks.</p>
+{% endif %}

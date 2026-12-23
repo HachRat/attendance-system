@@ -2,9 +2,9 @@
 {% block content %}
 <div class="row">
   <h1>{{ course.code }} records</h1>
-  <a href="{% url 'home' %}">← Courses</a>
+  <a href="{% url 'course_report' course.pk %}">Student report</a>
 </div>
-{% if weeks %}
+{% if weeks and can_delete %}
 <div class="card row">
   <span class="muted">Start of a new semester?</span>
   <form method="post" action="{% url 'delete_records' course.pk %}"
@@ -17,26 +17,44 @@
 <div class="card">
   <div class="row">
     <h2 class="no-margin">Week of {{ week.start|date:"j M Y" }}</h2>
+    {% if can_delete %}
     <form method="post" action="{% url 'delete_records' course.pk %}"
           data-confirm="Delete all records for this week?">
       {% csrf_token %}<input type="hidden" name="scope" value="week"><input type="hidden" name="date" value="{{ week.start|date:'Y-m-d' }}">
       <button class="danger">Delete week</button>
     </form>
+    {% endif %}
   </div>
   <p class="muted">{{ week.count }} check-ins</p>
   {% for day in week.days %}
   <div class="row day-row">
     <strong>{{ day.date|date:"l, j M" }}</strong>
+    {% if can_delete %}
     <form method="post" action="{% url 'delete_records' course.pk %}"
           data-confirm="Delete this day's records?">
       {% csrf_token %}<input type="hidden" name="scope" value="day"><input type="hidden" name="date" value="{{ day.date|date:'Y-m-d' }}">
       <button class="danger">Delete day</button>
     </form>
+    {% endif %}
   </div>
   {% for s in day.sessions %}
   <details>
-    <summary>{{ s.time|date:"H:i" }} · {{ s.names|length }} of {{ total }} present</summary>
+    <summary>{{ s.time|date:"H:i" }}, {{ s.names|length }} of {{ total }} present</summary>
     <ul>{% for name in s.names %}<li>{{ name }}</li>{% empty %}<li class="muted">Nobody checked in</li>{% endfor %}</ul>
+    {% if s.absent %}
+    <h3>Not present ({{ s.absent|length }})</h3>
+    {% for a in s.absent %}
+    <form method="post" action="{% url 'save_excuse' s.id a.student.pk %}" class="reason-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <span class="reason-name">{{ a.student.full_name }}</span>
+      <input name="reason" maxlength="300" placeholder="Reason for absence" value="{{ a.excuse.reason }}">
+      <button>Save</button>
+      {% if a.excuse %}<button name="remove" value="1" class="danger">Remove</button>{% endif %}
+    </form>
+    {% if a.excuse %}<small class="muted reason-by">Recorded by {% if a.excuse.recorded_by %}{{ a.excuse.recorded_by.get_full_name|default:a.excuse.recorded_by.username }}{% else %}someone{% endif %}</small>{% endif %}
+    {% endfor %}
+    {% endif %}
   </details>
   {% endfor %}
   {% endfor %}

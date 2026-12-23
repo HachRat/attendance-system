@@ -8,6 +8,7 @@
     <input type="hidden" name="action" value="add">
     <input name="admission_number" placeholder="Admission number, e.g. SD/001/2025" required>
     <input name="full_name" placeholder="Full name" required>
+    {% if departments %}<select name="department"><option value="">Department</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select>{% endif %}
     {% if groups %}<select name="class_group"><option value="">Class (optional)</option>{% for g in groups %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select>{% endif %}
     <p class="muted">Extra courses (hold Ctrl to pick more than one). A class brings its own units.</p>
     <select name="courses" multiple size="4">
@@ -24,6 +25,7 @@
     <tr><th>admission_number</th><td>the student's number, e.g. SD/001/2025</td></tr>
     <tr><th>full_name</th><td>the student's name</td></tr>
     <tr><th>class</th><td>optional: a class name, like Year 2 A. It's created if new; set its units under <a href="{% url 'manage_classes' %}">Classes</a>.</td></tr>
+    <tr><th>department</th><td>optional but needed for sign-up: the student's department, like Computer Science. It's created if new. Students check their department when they register.</td></tr>
     <tr><th>course_code</th><td>optional if there is a class: the code of a course you created under <a href="{% url 'manage_courses' %}">Courses</a>. Your codes:
       {% for c in courses %}<span class="chip">{{ c.code }}</span>{% empty %}none yet{% endfor %}</td></tr>
   </table>
@@ -34,6 +36,17 @@
     <button>Import</button>
   </form>
 </div>
+{% if departments and no_department %}
+<div class="card">
+  <h2>{{ no_department }} student{{ no_department|pluralize }} without a department</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="bulk_department">
+    <select name="department" required><option value="">Department</option>{% for d in departments %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select>
+    {% if groups %}<select name="class_group"><option value="">All of them</option>{% for g in groups %}<option value="{{ g.pk }}">Only class {{ g.name }}</option>{% endfor %}</select>{% endif %}
+    <button>Assign department</button>
+  </form>
+</div>
+{% endif %}
 <div class="card">
   <div class="row"><span>{{ total }} students · {{ waiting|length }} still need to register</span>
     <a href="{% url 'codes_csv' %}">Download codes</a></div>

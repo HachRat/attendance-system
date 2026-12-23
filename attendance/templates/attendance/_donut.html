@@ -1,0 +1,10 @@
+<div class="donut-box">
+  <div class="donut{% if split.empty %} empty{% endif %}" style="--p: {{ split.p }}; --e: {{ split.e }};">
+    <div class="donut-hole"><strong>{% include "attendance/_pct.html" with value=split.percent %}</strong><span>present</span></div>
+  </div>
+  <ul class="legend">
+    <li><i class="dot present"></i><span>Present</span><b>{{ split.present }}%</b></li>
+    <li><i class="dot excused"></i><span>Excused</span><b>{{ split.excused }}%</b></li>
+    <li><i class="dot absent"></i><span>Absent</span><b>{{ split.absent }}%</b></li>
+  </ul>
+</div>
